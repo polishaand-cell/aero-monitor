@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AERO MONITOR — Ground Control Interface</title>
+<style>
+  :root{
+    --bg:#050507;--panel:#09090d;--line:#24232c;--text:#f6f4f8;--muted:#96919f;
+    --violet:#b58af0;--red:#e83b50;--green:#77d6b1;--amber:#e5b66d;--cyan:#6fd3e8;
+    --focus:0 0 0 2px #a77be5;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg);scroll-behavior:smooth}
+  body{
+    margin:0;min-height:100vh;color:var(--text);background:#050507;
+    font-family:Inter,"Arial",sans-serif;font-size:14px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    height:72px;padding:0 clamp(18px,5vw,76px);display:grid;
+    grid-template-columns:1fr auto 1fr;gap:20px;align-items:center;
+    position:sticky;top:0;z-index:3000;background:rgba(5,5,7,.94);
+    border-bottom:1px solid #222129;backdrop-filter:blur(18px)
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:850;letter-spacing:1.8px}
+  .brand small{display:block;color:#77717f;font-size:8px;letter-spacing:2px;margin-top:3px;font-weight:650}
+  .logo{width:35px;height:35px;display:grid;place-items:center;background:#17141d;
+    border:1px solid #57436e;border-radius:2px 9px 2px 9px;font-size:18px;box-shadow:0 0 24px #a77be51a}
+  .site-nav{display:flex;align-items:center;gap:clamp(12px,2.4vw,36px)}
+  .site-nav a{color:#aaa2b0;text-decoration:none;font-size:8px;font-weight:850;
+    letter-spacing:1.5px;padding:8px 2px;border-bottom:1px solid transparent;transition:.2s}
+  .site-nav a:hover,.site-nav a:focus-visible{color:#d8b8ff;border-bottom-color:#a77be5;outline:none}
+  .headright{display:flex;align-items:center;gap:17px;color:#8f8998;font-size:10px;justify-self:end}
+  .live{color:#c6a5f2;font-weight:800}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a77be5;
+    margin-right:7px;box-shadow:0 0 10px #a77be5;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  main{max-width:1600px;margin:auto;padding:38px clamp(16px,4vw,62px) 55px}
+  .eyebrow{font-size:9px;color:#b38ce7;letter-spacing:2.5px;font-weight:850;text-transform:uppercase;margin-bottom:13px}
+  .section-index{font-size:9px;color:#b38ce7;letter-spacing:2.6px;font-weight:900;margin:34px 0 14px}
+
+  .showcase{
+    min-height:570px;position:relative;overflow:hidden;margin-bottom:58px;
+    padding:25px 34px 0;background:#07070a;border:1px solid #24222a;
+    border-radius:0;box-shadow:0 18px 48px rgba(0,0,0,.34)
+  }
+  .showcase:before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(90deg,rgba(8,7,11,.98) 0%,rgba(8,7,11,.82) 43%,rgba(8,7,11,.08) 100%),
+      radial-gradient(ellipse at 75% 48%,rgba(160,105,215,.18),transparent 40%)
+  }
+  .showcase-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;
+    color:#aaa3b1;font-size:8px;letter-spacing:2px;font-weight:800;padding-bottom:17px;border-bottom:1px solid #29232f}
+  .showcase-live{color:#c9a9f1}
+  .showcase-copy{position:relative;z-index:3;padding-top:95px;max-width:57%}
+  .showcase-kicker{color:#a98ad4;font-size:9px;letter-spacing:3px;font-weight:800}
+  .showcase-title{
+    margin-top:17px;color:#f5f2f7;font-size:clamp(65px,10vw,148px);
+    line-height:.78;letter-spacing:-7px;font-weight:950;text-transform:uppercase;max-width:760px
+  }
+  .showcase-title em{font-style:normal;color:#c19be9;-webkit-text-stroke:1px #c19be9;text-shadow:0 0 35px #a47bd51c}
+  .showcase-copy p{max-width:360px;color:#9993a1;font-size:12px;line-height:1.7;margin-top:27px}
+  .showcase-art{position:absolute;z-index:2;right:0;top:80px;width:60%;height:78%;filter:drop-shadow(0 18px 38px #9a69cf30)}
+  .showcase-art svg{width:100%;height:100%;overflow:visible;position:relative;z-index:2}
+  .radar-grid{position:absolute;inset:5% 0 0 0;
+    background-image:linear-gradient(#8d70aa13 1px,transparent 1px),linear-gradient(90deg,#8d70aa13 1px,transparent 1px);
+    background-size:42px 42px;mask-image:linear-gradient(90deg,transparent,#000 35%)}
+  .art-label{position:absolute;color:#9e96a7;font-size:8px;letter-spacing:2px;z-index:3}
+  .art-label b{display:block;color:#f4eff9;font-size:13px;letter-spacing:.3px;margin-top:2px}
+  .label-left{left:2%;bottom:5%}.label-right{right:2%;top:5%}
+  .showcase-bottom{position:absolute;z-index:4;left:34px;right:34px;bottom:0;
+    display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #3a3042;padding:17px 0}
+  .showcase-bottom div{display:flex;align-items:center;gap:11px;color:#a49baa;font-size:8px;letter-spacing:1.6px}
+  .showcase-bottom b{font-size:22px;color:#b58ae9;font-weight:900}
+
+  .card{min-width:0;padding:22px;background:#09090d;border:1px solid #2b2531;border-radius:0;position:relative}
+  .secthead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+  .secthead h2{margin:0;font-size:15px;font-weight:850}
+  .secthead h2:before{content:"";display:inline-block;width:3px;height:12px;background:#a77be5;margin-right:9px;vertical-align:-2px}
+  .count{font-size:8px;color:#c4a8e7;background:#17121e;border:1px solid #443452;padding:5px 8px;font-weight:800;letter-spacing:.8px}
+
+  .map-card{padding:0;overflow:hidden;margin-bottom:26px}
+  .map-top{padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .map-top h2{margin:0;font-size:18px}
+  .map-sub{font-size:10px;color:#918a99;margin-top:3px}
+  .map-live{font-size:8px;font-weight:850;color:#c9a8ed;background:#1a1422;border:1px solid #4c3a60;padding:6px 9px;white-space:nowrap;letter-spacing:.7px}
+  .map-canvas-svg{position:relative;background:#0b0a0e;height:460px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .map-canvas-svg svg{width:100%;height:100%}
+
+  .progress-panel{padding:14px 22px;border-top:1px solid #292630;background:#09090d;display:grid;gap:10px}
+  .progress-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .progress-line b{font-size:15px;color:#e7d8f6;min-width:56px}
+  .progress-line small{font-size:10px;color:#8f8997}
+  .progress-track{flex:1;height:8px;background:#241f2d;border:1px solid #3a3042;position:relative;overflow:hidden;min-width:160px}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#6e46a3,#b58af0,#e83b50);width:0%;transition:width .5s ease}
+  .progress-controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:10px;color:#b9b1c2}
+  .progress-controls label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .progress-controls input[type="checkbox"]{accent-color:#b58af0}
+  .progress-controls input[type="range"]{accent-color:#b58af0;width:160px}
+
+  .map-foot{display:flex;gap:16px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid #292630;font-size:9px;color:#a39aaa;background:#09090d}
+  .map-key{display:flex;align-items:center;gap:6px}
+  .key-dot{width:7px;height:7px;border-radius:50%;background:#a77be5}
+  .key-dot.arr{background:#6fd3e8}
+  .key-plane{font-size:12px}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,.85fr);gap:22px;align-items:start}
+  .topstats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid #332c3a}
+  .stat{padding:19px;min-height:130px;border-right:1px solid #332c3a}
+  .stat:last-child{border-right:0}
+  .label{font-size:8px;color:#928b9a;letter-spacing:1.3px;text-transform:uppercase;font-weight:800}
+  .big{font-size:30px;font-weight:900;margin:12px 0 3px;letter-spacing:-.7px}
+  .hint{font-size:9px;color:#8c8594}
+  .good{color:var(--green)}.warning{color:var(--amber)}.danger{color:var(--red)}.cyan{color:var(--cyan)}
+
+  .profile{display:flex;align-items:center;gap:12px;margin:7px 0 15px;padding:17px 0;border-top:1px solid #302837;border-bottom:1px solid #292630}
+  .avatar{width:42px;height:42px;display:grid;place-items:center;background:#1a1421;color:#d9c2f4;border:1px solid #4d3b61;font-weight:850}
+  .profile .avatar{width:58px;height:58px;font-size:17px}
+  .profile h3{margin:0 0 3px;font-size:16px}
+  .profile p{margin:0;color:#918a99;font-size:10px}
+  .status{display:inline-block;margin-top:6px;padding:3px 7px;background:#14251f;color:#83d9b8;border-left:2px solid #77d6b1;font-size:9px;font-weight:800}
+
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .metric{background:#0e0d12;border:1px solid #2a2631;padding:11px}
+  .metrichead{display:flex;justify-content:space-between;color:#928b9a;font-size:9px;gap:6px}
+  .metric strong{display:block;font-size:17px;margin:5px 0;color:#f3eff6}
+  .bar{height:4px;background:#302a38;overflow:hidden}
+  .bar span{display:block;height:100%;background:linear-gradient(90deg,#7856a2,#c3a0eb);transition:width .5s ease}
+  .metric .ok{color:var(--green)}.metric .warn{color:var(--amber)}.metric .bad{color:var(--red)}
+
+  .editor{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+  .field label{display:block;font-size:9px;color:#aaa1b1;margin-bottom:5px;font-weight:750}
+  .field input,.field select{width:100%;background:#07070a;border:1px solid #38313f;color:#f3eff6;padding:10px;font:inherit;font-size:11px;outline:none}
+  .field input:focus,.field select:focus{border-color:#a77be5;box-shadow:0 0 0 2px #a77be51c}
+
+  .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+  .btn{border:1px solid #44394f;background:#17131d;color:#d9cde5;padding:9px 12px;cursor:pointer;font-size:9px;font-weight:800;letter-spacing:.5px;transition:.2s}
+  .btn.primary{background:#b58ae9;border-color:#b58ae9;color:#100b16}
+  .btn.danger{border-color:#6b2a36;background:#2a1218;color:#f0a0aa}
+  .btn:hover,.btn:focus-visible{filter:brightness(1.13);outline:none;box-shadow:var(--focus)}
+  .notice{font-size:10px;color:#807988;margin:10px 0 0;line-height:1.55}
+
+  .event{display:flex;gap:9px;align-items:flex-start;padding:9px;background:#0e0d12;border:1px solid #2a2631;margin-bottom:7px}
+  .eventicon{width:25px;height:25px;background:#14251f;color:#77d6b1;display:grid;place-items:center;flex-shrink:0;font-weight:850}
+  .eventicon.warn{background:#2c2115;color:#e5b66d}
+  .event b{display:block;font-size:10px}.event small{font-size:9px;color:#918a99}
+
+  @media(max-width:1050px){ .layout{grid-template-columns:1fr} .metrics{grid-template-columns:repeat(2,1fr)} }
+  @media(max-width:900px){ .topstats{grid-template-columns:repeat(2,1fr)} .stat:nth-child(2n){border-right:0} }
+  @media(max-width:850px){
+    header{grid-template-columns:1fr auto;height:auto;min-height:70px;padding-top:12px}
+    .site-nav{grid-column:1/-1;grid-row:2;justify-content:space-between;padding:0 0 10px;overflow:auto;gap:17px}
+    .showcase{min-height:490px}
+    .showcase-copy{max-width:72%;padding-top:70px}
+    .showcase-art{width:75%;right:-10%;opacity:.72}
+  }
+  @media(max-width:600px){
+    main{padding:22px 14px 35px}
+    .editor{grid-template-columns:1fr}
+    .metrics{grid-template-columns:repeat(2,1fr)}
+    .showcase{min-height:430px;padding:18px 16px 0;margin-bottom:40px}
+    .showcase-copy{padding-top:60px;max-width:100%}
+    .showcase-title{font-size:clamp(54px,15vw,86px);letter-spacing:-4px}
+    .showcase-art{width:100%;right:-26%;top:95px;opacity:.38}
+    .showcase-bottom{left:16px;right:16px;grid-template-columns:1fr;gap:7px;padding:11px 0}
+    .showcase-bottom div{font-size:7px}
+    .showcase-bottom b{font-size:14px}
+    .map-canvas-svg{height:340px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="logo">✦</div><div>AERO MONITOR<small>GROUND CONTROL INTERFACE</small></div></div>
+  <nav class="site-nav">
+    <a href="#overview">ОБЗОР</a>
+    <a href="#route">МАРШРУТ</a>
+    <a href="#crew">ЭКИПАЖ</a>
+    <a href="#controls">УПРАВЛЕНИЕ</a>
+    <a href="#activity">СОБЫТИЯ</a>
+  </nav>
+  <div class="headright">
+    <span class="live"><i class="dot"></i>СИСТЕМА АКТИВНА</span>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<main id="overview">
+  <div class="eyebrow">НАЗЕМНЫЙ ЦЕНТР МОНИТОРИНГА</div>
+
+  <section class="showcase">
+    <div class="showcase-top">
+      <span>AERO MONITOR / FLIGHT SYSTEMS</span>
+      <span class="showcase-live"><i class="dot"></i> LIVE MONITORING</span>
+    </div>
+    <div class="showcase-copy">
+      <div class="showcase-kicker">INTELLIGENT FLIGHT AUTOMATION</div>
+      <div class="showcase-title">AUTOPILOT <em>CONTROL</em></div>
+      <p>Единое пространство контроля автопилота, параметров рейса и состояния экипажа. Все ключевые данные собраны в единую визуальную систему.</p>
+    </div>
+    <div aria-hidden="true" class="showcase-art">
+      <div class="radar-grid"></div>
+      <svg aria-label="Схема маршрута самолёта" role="img" viewBox="0 0 760 420">
+        <defs>
+          <linearGradient id="routeGlow" x1="0" x2="1"><stop offset="0" stop-color="#7c5aa4"></stop><stop offset="1" stop-color="#e34a5c"></stop></linearGradient>
+          <filter id="glow"><feGaussianBlur result="b" stdDeviation="7"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
+        </defs>
+        <path d="M75 310 C190 280 210 95 350 145 S535 330 685 80" fill="none" stroke="#44364f" stroke-dasharray="5 9" stroke-width="2"></path>
+        <path d="M75 310 C190 280 210 95 350 145 S535 330 685 80" fill="none" filter="url(#glow)" stroke="url(#routeGlow)" stroke-width="3"></path>
+        <g fill="#09080d" stroke="#bd9be8" stroke-width="2">
+          <circle cx="75" cy="310" r="8"></circle>
+          <circle cx="350" cy="145" r="8"></circle>
+          <circle cx="685" cy="80" r="8"></circle>
+        </g>
+        <g fill="#c6b5d7" font-size="12" letter-spacing="2">
+          <text x="44" y="345">FRA</text><text x="320" y="119">EN ROUTE</text><text x="654" y="54">BER</text>
+        </g>
+        <g filter="url(#glow)" transform="translate(420 226) rotate(25)">
+          <path d="M0 -56 L9 -7 L55 16 L55 27 L9 17 L7 51 L24 61 L24 69 L0 62 L-24 69 L-24 61 L-7 51 L-9 17 L-55 27 L-55 16 L-9 -7 Z" fill="#e7d8f6" stroke="#bd9be8" stroke-width="2">
+            <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="20s" repeatCount="indefinite" additive="sum"/>
+          </path>
+        </g>
+        <g stroke="#3b3344" stroke-width="1">
+          <path d="M50 40H710M50 120H710M50 200H710M50 280H710M50 360H710M130 25V385M260 25V385M390 25V385M520 25V385M650 25V385"></path>
+        </g>
+      </svg>
+      <div class="art-label label-left"><b>DEMO-001</b>FRA → BER</div>
+      <div class="art-label label-right"><b>10 500 м</b>КРЕЙСЕРСКИЙ</div>
+    </div>
+    <div class="showcase-bottom">
+      <div><b>01</b><span>ПОЛНЫЙ КОНТРОЛЬ ЭКИПАЖА</span></div>
+      <div><b>02</b><span>БИОМЕТРИЧЕСКИЕ ДАННЫЕ</span></div>
+      <div><b>03</b><span>МОНИТОРИНГ МАРШРУТА</span></div>
+    </div>
+  </section>
+
+  <div class="section-index">02 / WORLD MAP — REAL COORDINATES</div>
+  <section class="card map-card" id="route">
+    <div class="map-top">
+      <div>
+        <h2 id="mapCountry">Карта мира · схема полёта</h2>
+        <div class="map-sub" id="mapRoute">Реальные координаты городов</div>
+      </div>
+      <span class="map-live">● РЕАЛЬНЫЕ КООРДИНАТЫ</span>
+    </div>
+
+    <div class="map-canvas-svg" id="mapCanvas"></div>
+
+    <div class="progress-panel">
+      <div class="progress-line">
+        <b id="progressPercent">0%</b>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <small id="progressText">Пролетел 0% маршрута · осталось 100%</small>
+      </div>
+      <div class="progress-controls">
+        <label><input type="checkbox" id="liveMode" /> Живой режим (самолёт летит по маршруту)</label>
+        <label style="gap:8px">Прогресс вручную:
+          <input type="range" id="manualProgress" min="0" max="100" step="1" value="0"/>
+        </label>
+      </div>
+    </div>
+
+    <div class="map-foot">
+      <span class="map-key"><i class="key-dot"></i> Точка вылета</span>
+      <span class="map-key"><i class="key-dot arr"></i> Прибытие</span>
+      <span class="map-key"><span class="key-plane">✈</span> Положение самолёта (точно на линии)</span>
+    </div>
+  </section>
+
+  <div class="section-index">03 / CREW BIOMETRICS</div>
+  <div class="layout" id="crew">
+    <aside class="card">
+      <div class="secthead"><h2>Пилоты</h2><span class="count" id="pilotCount">4</span></div>
+      <div id="pilotList" style="display:grid;gap:8px"></div>
+      <button class="btn" style="margin-top:10px;width:100%" onclick="addPilot()">＋ Добавить пилота</button>
+      <p class="notice">У каждого пилота — свой реальный маршрут на карте мира.</p>
+    </aside>
+
+    <div class="content" style="display:grid;gap:20px">
+      <div class="topstats">
+        <div class="stat"><div class="label">Пилот</div><div class="big" id="statName" style="font-size:18px">—</div><div class="hint" id="statFlight">Рейс —</div></div>
+        <div class="stat"><div class="label">Пульс</div><div class="big" id="statPulse">72</div><div class="hint">уд/мин</div></div>
+        <div class="stat"><div class="label">SpO₂ (кислород)</div><div class="big cyan" id="statSpo2">98%</div><div class="hint">насыщение крови</div></div>
+        <div class="stat"><div class="label">Давление</div><div class="big" id="statBp">120/80</div><div class="hint">мм рт. ст.</div></div>
+      </div>
+
+      <section class="card">
+        <div class="secthead"><h2>Биометрический профиль</h2><span class="count">LIVE DEMO</span></div>
+        <div class="profile">
+          <div class="avatar" id="profileAvatar">П1</div>
+          <div><h3 id="profileName">Пилот № 001</h3><p id="profileRole">Командир экипажа</p><span class="status" id="profileStatus">● Норма</span></div>
+        </div>
+        <div class="metrics" id="metricsGrid"></div>
+      </section>
+
+      <section class="card" id="controls">
+        <div class="secthead"><h2>Редактировать данные пилота</h2><span class="count">РЕДАКТИРОВАНИЕ</span></div>
+        <div class="editor" id="editorGrid">
+          <div class="field"><label for="editName">Имя</label><input id="editName" maxlength="40"/></div>
+          <div class="field"><label for="editFlight">Рейс</label><input id="editFlight" maxlength="20"/></div>
+          <div class="field"><label for="editRole">Роль</label><input id="editRole" maxlength="50"/></div>
+          <div class="field"><label for="editFromCity">Город вылета</label>
+            <select id="editFromCity"></select>
+          </div>
+          <div class="field"><label for="editToCity">Город прибытия</label>
+            <select id="editToCity"></select>
+          </div>
+          <div class="field"><label for="editProgress">Прогресс рейса, %</label><input id="editProgress" type="number" min="0" max="100"/></div>
+          <div class="field"><label for="editPulse">Пульс (уд/мин)</label><input id="editPulse" type="number" min="35" max="200"/></div>
+          <div class="field"><label for="editSpo2">SpO₂ (%)</label><input id="editSpo2" type="number" min="70" max="100"/></div>
+          <div class="field"><label for="editSys">Давление сист. (мм рт. ст.)</label><input id="editSys" type="number" min="70" max="220"/></div>
+          <div class="field"><label for="editDia">Давление диаст. (мм рт. ст.)</label><input id="editDia" type="number" min="40" max="140"/></div>
+          <div class="field"><label for="editTemp">Температура тела (°C)</label><input id="editTemp" type="number" min="34" max="42" step="0.1"/></div>
+          <div class="field"><label for="editResp">Частота дыхания (в мин)</label><input id="editResp" type="number" min="6" max="40"/></div>
+          <div class="field"><label for="editAttention">Внимание (%)</label><input id="editAttention" type="number" min="0" max="100"/></div>
+          <div class="field"><label for="editStress">Стресс</label><select id="editStress"><option>Низкий</option><option>Средний</option><option>Высокий</option></select></div>
+          <div class="field"><label for="editEye">Состояние глаз</label>
+            <select id="editEye">
+              <option>Открыты, реакция в норме</option>
+              <option>Лёгкая усталость</option>
+              <option>Признаки утомления</option>
+              <option>Снижение реакции</option>
+            </select>
+          </div>
+          <div class="field"><label for="editCondition">Общее состояние</label>
+            <select id="editCondition"><option>Норма</option><option>Требует внимания</option><option>Предупреждение</option></select>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="savePilot()">Сохранить</button>
+          <button class="btn" onclick="loadEditor()">Отменить</button>
+          <button class="btn danger" onclick="deletePilot()">Удалить</button>
+          <button class="btn" onclick="resetAll()">Сбросить всех</button>
+        </div>
+        <p class="notice" id="editMessage">Изменения — только в этой демонстрационной странице.</p>
+      </section>
+    </div>
+  </div>
+
+  <div class="section-index">04 / ACTIVITY LOG</div>
+  <section class="card" id="activity">
+    <div class="secthead"><h2>Журнал событий</h2><span class="count">ПОСЛЕДНИЕ</span></div>
+    <div id="events"></div>
+  </section>
+</main>
+
+<script>
+/* ===== УТИЛИТЫ ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function log(msg, warn) {
+  const box = $('events');
+  if (!box) return;
+  const e = document.createElement('div');
+  e.className = 'event';
+  e.innerHTML = '<div class="eventicon' + (warn ? ' warn' : '') + '">' + (warn ? '!' : '✓') + '</div>' +
+    '<div><b>' + esc(msg) + '</b><small>' + new Date().toLocaleTimeString('ru-RU') + '</small></div>';
+  box.prepend(e);
+  while (box.children.length > 20) box.lastChild.remove();
+}
+
+/* =========================================================
+   ГОРОДА МИРА: реальные координаты (широта, долгота)
+   ========================================================= */
+const CITIES = {
+  frankfurt: { name:'Франкфурт',  lat: 50.0379, lon:   8.5622, code:'FRA' },
+  berlin:    { name:'Берлин',     lat: 52.5200, lon:  13.4050, code:'BER' },
+  paris:     { name:'Париж',      lat: 48.8566, lon:   2.3522, code:'PAR' },
+  marseille: { name:'Марсель',    lat: 43.2965, lon:   5.3698, code:'MRS' },
+  madrid:    { name:'Мадрид',     lat: 40.4168, lon:  -3.7038, code:'MAD' },
+  barcelona: { name:'Барселона',  lat: 41.3851, lon:   2.1734, code:'BCN' },
+  rome:      { name:'Рим',        lat: 41.9028, lon:  12.4964, code:'ROM' },
+  milan:     { name:'Милан',      lat: 45.4642, lon:   9.1900, code:'MIL' },
+  london:    { name:'Лондон',     lat: 51.5074, lon:  -0.1278, code:'LON' },
+  edinburgh: { name:'Эдинбург',   lat: 55.9533, lon:  -3.1883, code:'EDI' },
+  warsaw:    { name:'Варшава',    lat: 52.2297, lon:  21.0122, code:'WAW' },
+  krakow:    { name:'Краков',     lat: 50.0647, lon:  19.9450, code:'KRK' },
+  oslo:      { name:'Осло',       lat: 59.9139, lon:  10.7522, code:'OSL' },
+  bergen:    { name:'Берген',     lat: 60.3913, lon:   5.3221, code:'BGO' },
+  newyork:   { name:'Нью-Йорк',   lat: 40.7128, lon: -74.0060, code:'NYC' },
+  losangeles:{ name:'Лос-Анджелес', lat: 34.0522, lon: -118.2437, code:'LAX' },
+  tokyo:     { name:'Токио',      lat: 35.6762, lon: 139.6503, code:'TYO' },
+  sydney:    { name:'Сидней',     lat:-33.8688, lon: 151.2093, code:'SYD' }
+};
+
+/* Проекция "широта/долгота → пиксели карты" (равнопромежуточная) */
+const MAP_W = 1000, MAP_H = 500;
+function project(lat, lon) {
+  const x = (lon + 180) / 360 * MAP_W;
+  const y = (90 - lat) / 180 * MAP_H;
+  return { x: x, y: y };
+}
+
+/* =========================================================
+   УПРОЩЁННЫЕ КОНТУРЫ КОНТИНЕНТОВ (в реальных координатах,
+   переведены в пиксели той же проекцией при отрисовке)
+   ========================================================= */
+const CONTINENTS = [
+  // Европа (упрощённо)
+  [[36,-10],[43,-9],[44,-2],[49,-5],[51,2],[54,4],[58,5],[62,5],[68,15],[70,28],[66,30],[60,30],[55,28],[50,24],[45,20],[42,15],[40,10],[38,0],[36,-10]],
+  // Азия (упрощённо)
+  [[35,26],[40,28],[45,35],[55,40],[62,50],[70,60],[75,90],[78,110],[72,135],[60,140],[50,140],[40,135],[35,120],[28,110],[22,100],[18,90],[15,75],[20,60],[25,45],[30,35],[35,26]],
+  // Африка
+  [[-35,18],[-30,20],[-20,15],[-5,10],[5,0],[10,-10],[15,-17],[25,-15],[32,-10],[35,10],[32,30],[20,38],[10,42],[0,42],[-15,40],[-30,32],[-35,18]],
+  // Северная Америка
+  [[70,-160],[70,-120],[65,-90],[60,-70],[50,-60],[45,-70],[35,-75],[25,-80],[15,-85],[10,-80],[15,-95],[25,-105],[35,-120],[45,-125],[55,-130],[60,-140],[65,-150],[70,-160]],
+  // Южная Америка
+  [[10,-75],[5,-70],[0,-65],[-5,-60],[-15,-55],[-25,-50],[-35,-55],[-45,-60],[-50,-70],[-45,-75],[-35,-72],[-20,-70],[-5,-78],[5,-78],[10,-75]],
+  // Австралия
+  [[-12,130],[-15,145],[-20,150],[-28,152],[-35,150],[-38,145],[-35,138],[-30,130],[-25,120],[-20,115],[-15,120],[-12,130]]
+];
+
+/* =========================================================
+   ПИЛОТЫ: у каждого — реальный маршрут между городами
+   ========================================================= */
+const initial = [
+  { id:1, name:'Пилот № 001', flight:'DEMO-001', role:'Командир экипажа',
+    fromKey:'frankfurt', toKey:'berlin', progress:75,
+    pulse:72, spo2:98, sys:118, dia:76, temp:36.6, resp:14, attention:96,
+    stress:'Низкий', eye:'Открыты, реакция в норме', condition:'Норма' },
+  { id:2, name:'Пилот № 002', flight:'DEMO-002', role:'Второй пилот',
+    fromKey:'paris', toKey:'marseille', progress:45,
+    pulse:78, spo2:97, sys:124, dia:82, temp:36.7, resp:15, attention:91,
+    stress:'Низкий', eye:'Открыты, реакция в норме', condition:'Норма' },
+  { id:3, name:'Пилот № 003', flight:'DEMO-003', role:'Командир экипажа',
+    fromKey:'madrid', toKey:'barcelona', progress:20,
+    pulse:92, spo2:94, sys:138, dia:88, temp:37.1, resp:19, attention:78,
+    stress:'Средний', eye:'Признаки утомления', condition:'Требует внимания' },
+  { id:4, name:'Пилот № 004', flight:'DEMO-004', role:'Второй пилот',
+    fromKey:'newyork', toKey:'losangeles', progress:10,
+    pulse:69, spo2:99, sys:112, dia:72, temp:36.5, resp:13, attention:98,
+    stress:'Низкий', eye:'Открыты, реакция в норме', condition:'Норма' }
+];
+
+let pilots = JSON.parse(JSON.stringify(initial));
+let selected = 1;
+let nextId = 5;
+let liveTimer = null;
+
+function current() { return pilots.find(p => p.id === selected); }
+function initials(n) { return n.replace('Пилот','П').replace('Новый ','Н').slice(0,2); }
+function condTone(c) { return c === 'Норма' ? 'good' : c === 'Требует внимания' ? 'warning' : 'danger'; }
+
+/* =========================================================
+   ОТРИСОВКА КАРТЫ МИРА + МАРШРУТА + САМОЛЁТА
+   ========================================================= */
+function renderMap() {
+  const p = current();
+  if (!p) return;
+
+  const from = CITIES[p.fromKey] || CITIES.frankfurt;
+  const to   = CITIES[p.toKey]   || CITIES.berlin;
+  const progress = Math.max(0, Math.min(100, Number(p.progress) || 0));
+
+  const a = project(from.lat, from.lon);
+  const b = project(to.lat, to.lon);
+
+  // Дуга между точками (квадратичная кривая через середину с подъёмом)
+  const midX = (a.x + b.x) / 2;
+  const midY = (a.y + b.y) / 2;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  // подъём дуги перпендикулярно линии, пропорционально расстоянию
+  const nx = -dy / (dist || 1), ny = dx / (dist || 1);
+  const lift = Math.min(120, dist * 0.25);
+  const ctrlX = midX + nx * lift;
+  const ctrlY = midY + ny * lift;
+  const pathD = `M ${a.x} ${a.y} Q ${ctrlX} ${ctrlY} ${b.x} ${b.y}`;
+
+  // Точка на дуге по t (формула квадратичной Безье)
+  function bezierPoint(t) {
+    const mt = 1 - t;
+    return {
+      x: mt*mt*a.x + 2*mt*t*ctrlX + t*t*b.x,
+      y: mt*mt*a.y + 2*mt*t*ctrlY + t*t*b.y
+    };
+  }
+  function bezierAngle(t) {
+    const p1 = bezierPoint(Math.max(0, t - 0.001));
+    const p2 = bezierPoint(Math.min(1, t + 0.001));
+    return Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
+  }
+
+  const pos = bezierPoint(progress / 100);
+  const angle = bezierAngle(progress / 100);
+
+  // Заголовок
+  $('mapCountry').textContent = 'Карта мира · ' + from.name + ' → ' + to.name;
+  $('mapRoute').textContent = from.code + ' → ' + to.code + ' · прогресс ' + Math.round(progress) + '% · реальные координаты';
+
+  // Контуры континентов → пути
+  const continentPaths = CONTINENTS.map(poly => {
+    return poly.map((pt, i) => {
+      const q = project(pt[0], pt[1]);
+      return (i === 0 ? 'M' : 'L') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+    }).join(' ') + ' Z';
+  }).map(d => `<path d="${d}" fill="#14101c" stroke="#332a44" stroke-width="1"/>`).join('');
+
+  // Самолётик (нос смотрит вправо, поворот на angle)
+  const plane = `
+    <g transform="translate(${pos.x} ${pos.y}) rotate(${angle})">
+      <circle cx="0" cy="0" r="22" fill="#b58af0" opacity="0.18"/>
+      <g filter="url(#planeGlow)">
+        <path d="M -14 0 L -8 -2.5 L -1.5 -2.5 L 3 -11 L 5.5 -11 L 4 -2.5 L 11 -2.5 L 14 -5 L 16 -5 L 14 0 L 16 5 L 14 5 L 11 2.5 L 4 2.5 L 5.5 11 L 3 11 L -1.5 2.5 L -8 2.5 Z"
+          fill="#efe6fb" stroke="#c9a9f1" stroke-width="1" stroke-linejoin="round"/>
+      </g>
+    </g>`;
+
+  const svg = `
+  <svg viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="Карта мира: ${esc(from.name)} → ${esc(to.name)}">
+    <defs>
+      <linearGradient id="oceanGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#080a12"/>
+        <stop offset="1" stop-color="#05060a"/>
+      </linearGradient>
+      <linearGradient id="routeGrad" x1="0" x2="1">
+        <stop offset="0" stop-color="#7c5aa4"/>
+        <stop offset="0.5" stop-color="#b58af0"/>
+        <stop offset="1" stop-color="#e83b50"/>
+      </linearGradient>
+      <filter id="softGlow">
+        <feGaussianBlur stdDeviation="4" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="planeGlow">
+        <feGaussianBlur stdDeviation="3" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <radialGradient id="pointGlow" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#b58af0" stop-opacity="0.8"/>
+        <stop offset="1" stop-color="#b58af0" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <rect width="${MAP_W}" height="${MAP_H}" fill="url(#oceanGrad)"/>
+
+    <!-- сетка координат -->
+    <g stroke="#151120" stroke-width="1">
+      ${Array.from({length:13}, (_,i)=>`<line x1="0" y1="${i*MAP_H/12}" x2="${MAP_W}" y2="${i*MAP_H/12}"/>`).join('')}
+      ${Array.from({length:13}, (_,i)=>`<line x1="${i*MAP_W/12}" y1="0" x2="${i*MAP_W/12}" y2="${MAP_H}"/>`).join('')}
+    </g>
+
+    <!-- континенты -->
+    ${continentPaths}
+
+    <!-- линия маршрута -->
+    <path d="${pathD}" fill="none" stroke="#3a2f47" stroke-width="2" stroke-dasharray="6 8"/>
+    <path d="${pathD}" fill="none" stroke="url(#routeGrad)" stroke-width="2.5" filter="url(#softGlow)" opacity="0.9"/>
+
+    <!-- точка вылета -->
+    <circle cx="${a.x}" cy="${a.y}" r="18" fill="url(#pointGlow)"/>
+    <circle cx="${a.x}" cy="${a.y}" r="6" fill="#0a0810" stroke="#b58af0" stroke-width="2"/>
+    <circle cx="${a.x}" cy="${a.y}" r="2.4" fill="#dcc7ff"/>
+    <text x="${a.x + 10}" y="${a.y - 8}" fill="#d8c6ee" font-size="11" font-family="Inter, Arial, sans-serif">${esc(from.code)} · ${esc(from.name)}</text>
+
+    <!-- точка прибытия -->
+    <circle cx="${b.x}" cy="${b.y}" r="18" fill="url(#pointGlow)" opacity="0.6"/>
+    <circle cx="${b.x}" cy="${b.y}" r="6" fill="#0a0810" stroke="#6fd3e8" stroke-width="2"/>
+    <circle cx="${b.x}" cy="${b.y}" r="2.4" fill="#bfefff"/>
+    <text x="${b.x + 10}" y="${b.y - 8}" fill="#bfeaf6" font-size="11" font-family="Inter, Arial, sans-serif">${esc(to.code)} · ${esc(to.name)}</text>
+
+    <!-- самолёт -->
+    ${plane}
+  </svg>`;
+
+  $('mapCanvas').innerHTML = svg;
+  updateProgressUI(progress);
+}
+
+function updateProgressUI(progress) {
+  const pr = Math.round(progress);
+  $('progressPercent').textContent = pr + '%';
+  $('progressFill').style.width = pr + '%';
+  $('progressText').textContent = 'Пролетел ' + pr + '% маршрута · осталось ' + (100 - pr) + '%';
+  const slider = $('manualProgress');
+  if (slider && document.activeElement !== slider) slider.value = pr;
+}
+
+/* ===== СПИСОК ПИЛОТОВ ===== */
+function renderList() {
+  $('pilotCount').textContent = pilots.length;
+  const wrap = $('pilotList');
+  wrap.innerHTML = '';
+  pilots.forEach(p => {
+    const from = CITIES[p.fromKey] || {name:'—', code:'?'};
+    const to   = CITIES[p.toKey]   || {name:'—', code:'?'};
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.textAlign = 'left';
+    btn.style.width = '100%';
+    btn.style.borderColor = p.id === selected ? '#9671b8' : '#44394f';
+    btn.style.background = p.id === selected ? '#17121e' : '#0b0a0e';
+    btn.onclick = function() { selected = p.id; render(); };
+    btn.innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px">' +
+        '<span class="avatar" style="width:32px;height:32px;font-size:11px">' + esc(initials(p.name)) + '</span>' +
+        '<div style="min-width:0;flex:1">' +
+          '<div style="font-size:11px;color:#f4f0f7">' + esc(p.name) + '</div>' +
+          '<div style="font-size:9px;color:#8f8997">' + esc(from.code) + ' → ' + esc(to.code) + ' · ' + p.progress + '%</div>' +
+        '</div>' +
+      '</div>';
+    wrap.appendChild(btn);
+  });
+}
+
+function metricCard(label, value, unit, pct, tone) {
+  return '<div class="metric">' +
+    '<div class="metrichead"><span>' + esc(label) + '</span><span>' + esc(unit) + '</span></div>' +
+    '<strong class="' + (tone || '') + '">' + esc(value) + '</strong>' +
+    '<div class="bar"><span style="width:' + pct + '%"></span></div>' +
+  '</div>';
+}
+
+function render() {
+  const p = current();
+  if (!p) return;
+
+  renderList();
+  renderMap();
+
+  $('statName').textContent = p.name;
+  $('statFlight').textContent = 'Рейс ' + p.flight;
+  $('statPulse').textContent = p.pulse;
+  $('statSpo2').textContent = p.spo2 + '%';
+  $('statBp').textContent = p.sys + '/' + p.dia;
+
+  $('profileAvatar').textContent = initials(p.name);
+  $('profileName').textContent = p.name;
+  $('profileRole').textContent = p.role + ' · ' + p.flight;
+  $('profileStatus').textContent = '● ' + p.condition;
+  $('profileStatus').style.color = condTone(p.condition) === 'good' ? 'var(--green)' :
+    condTone(p.condition) === 'warning' ? 'var(--amber)' : 'var(--red)';
+
+  const spo2Tone = p.spo2 < 92 ? 'bad' : p.spo2 < 95 ? 'warn' : 'ok';
+  const bpTone = (p.sys > 150 || p.dia > 95 || p.sys < 90) ? 'bad' :
+                 (p.sys > 140 || p.dia > 90) ? 'warn' : 'ok';
+  const tempTone = (p.temp > 38 || p.temp < 35.5) ? 'bad' : (p.temp > 37.5) ? 'warn' : 'ok';
+  const respTone = (p.resp > 24 || p.resp < 10) ? 'bad' : (p.resp > 20) ? 'warn' : 'ok';
+  const attTone = p.attention < 70 ? 'bad' : p.attention < 85 ? 'warn' : 'ok';
+  const eyeTone = p.eye.indexOf('утомлен') !== -1 ? 'warn' :
+                  p.eye.indexOf('Снижение') !== -1 ? 'bad' : 'ok';
+
+  $('metricsGrid').innerHTML =
+    metricCard('Пульс', p.pulse, 'уд/мин', Math.min(100, p.pulse/150*100), '') +
+    metricCard('SpO₂', p.spo2 + '%', 'кислород', p.spo2, spo2Tone) +
+    metricCard('Давление', p.sys + '/' + p.dia, 'мм рт. ст.', Math.min(100, p.sys/180*100), bpTone) +
+    metricCard('Температура', p.temp.toFixed(1) + '°C', 'тело', Math.min(100, (p.temp-34)/8*100), tempTone) +
+    metricCard('Дыхание', p.resp, 'в мин', Math.min(100, p.resp/30*100), respTone) +
+    metricCard('Внимание', p.attention + '%', 'концентрация', p.attention, attTone) +
+    metricCard('Стресс', p.stress, 'уровень',
+      ({'Низкий':25,'Средний':58,'Высокий':90}[p.stress] || 50),
+      p.stress === 'Высокий' ? 'bad' : p.stress === 'Средний' ? 'warn' : 'ok') +
+    metricCard('Глаза', p.eye.split(',')[0], 'состояние', eyeTone === 'ok' ? 90 : eyeTone === 'warn' ? 55 : 30, eyeTone);
+
+  loadEditor();
+}
+
+function fillCitySelects() {
+  const fromSel = $('editFromCity');
+  const toSel = $('editToCity');
+  if (!fromSel || !toSel) return;
+  const opts = Object.keys(CITIES).map(k => {
+    const c = CITIES[k];
+    return '<option value="' + k + '">' + esc(c.name) + ' (' + esc(c.code) + ')</option>';
+  }).join('');
+  fromSel.innerHTML = opts;
+  toSel.innerHTML = opts;
+}
+
+function loadEditor() {
+  const p = current();
+  if (!p) return;
+  fillCitySelects();
+  const map = {
+    editName:'name', editFlight:'flight', editRole:'role',
+    editFromCity:'fromKey', editToCity:'toKey', editProgress:'progress',
+    editPulse:'pulse', editSpo2:'spo2', editSys:'sys', editDia:'dia',
+    editTemp:'temp', editResp:'resp', editAttention:'attention',
+    editStress:'stress', editEye:'eye', editCondition:'condition'
+  };
+  Object.keys(map).forEach(function(id) {
+    const el = $(id);
+    if (el) el.value = p[map[id]];
+  });
+  $('editMessage').textContent = 'Данные загружены. Измени поля и нажми «Сохранить».';
+}
+
+function savePilot() {
+  const p = current();
+  if (!p) return;
+  const v = id => $(id).value.trim();
+  const n = id => Number($(id).value);
+
+  if (!v('editName') || !v('editFlight')) {
+    $('editMessage').textContent = 'Заполни имя и номер рейса.';
+    return;
+  }
+  const ranges = [
+    ['editProgress', 0, 100],
+    ['editPulse', 35, 200], ['editSpo2', 70, 100], ['editSys', 70, 220],
+    ['editDia', 40, 140], ['editTemp', 34, 42], ['editResp', 6, 40],
+    ['editAttention', 0, 100]
+  ];
+  for (let i = 0; i < ranges.length; i++) {
+    const id = ranges[i][0], min = ranges[i][1], max = ranges[i][2];
+    const x = n(id);
+    if (!isFinite(x) || x < min || x > max) {
+      $('editMessage').textContent = 'Проверь числовые значения (в допустимых пределах).';
+      return;
+    }
+  }
+  p.name = v('editName');
+  p.flight = v('editFlight');
+  p.role = v('editRole');
+  p.fromKey = v('editFromCity');
+  p.toKey = v('editToCity');
+  p.progress = n('editProgress');
+  p.pulse = n('editPulse');
+  p.spo2 = n('editSpo2');
+  p.sys = n('editSys');
+  p.dia = n('editDia');
+  p.temp = n('editTemp');
+  p.resp = n('editResp');
+  p.attention = n('editAttention');
+  p.stress = v('editStress');
+  p.eye = v('editEye');
+  p.condition = v('editCondition');
+
+  render();
+  $('editMessage').textContent = 'Изменения сохранены.';
+  log('Данные пилота обновлены: ' + p.name);
+}
+
+function addPilot() {
+  const id = nextId++;
+  const keys = Object.keys(CITIES);
+  const fromKey = keys[(id * 2) % keys.length];
+  const toKey   = keys[(id * 2 + 3) % keys.length];
+  pilots.push({
+    id: id,
+    name: 'Новый пилот ' + String(id).padStart(3, '0'),
+    flight: 'DEMO-' + String(id).padStart(3, '0'),
+    role: 'Член экипажа',
+    fromKey: fromKey, toKey: toKey, progress: 0,
+    pulse: 72, spo2: 98, sys: 120, dia: 78, temp: 36.6, resp: 14, attention: 95,
+    stress: 'Низкий', eye: 'Открыты, реакция в норме', condition: 'Норма'
+  });
+  selected = id;
+  render();
+  log('Добавлен пилот ' + id);
+}
+
+function deletePilot() {
+  if (pilots.length <= 1) {
+    $('editMessage').textContent = 'Нельзя удалить единственного пилота.';
+    return;
+  }
+  if (!confirm('Удалить выбранного пилота?')) return;
+  pilots = pilots.filter(function(p) { return p.id !== selected; });
+  selected = pilots[0].id;
+  render();
+  log('Пилот удалён', true);
+}
+
+function resetAll() {
+  pilots = JSON.parse(JSON.stringify(initial));
+  selected = 1;
+  nextId = 5;
+  render();
+  log('Данные сброшены');
+}
+
+/* ===== ПОЛЗУНОК + ЖИВОЙ РЕЖИМ ===== */
+function bindProgressControls() {
+  const slider = $('manualProgress');
+  if (slider) {
+    slider.addEventListener('input', function() {
+      const p = current();
+      if (!p) return;
+      p.progress = Number(slider.value);
+      updateProgressUI(p.progress);
+      renderMap();
+      renderList();
+    });
+    slider.addEventListener('change', function() {
+      const p = current();
+      if (p) log('Прогресс пилота ' + p.name + ' установлен на ' + p.progress + '%');
+    });
+  }
+
+  const live = $('liveMode');
+  if (live) {
+    live.addEventListener('change', function() {
+      if (live.checked) {
+        if (liveTimer) clearInterval(liveTimer);
+        liveTimer = setInterval(function() {
+          const p = current();
+          if (!p || p.progress >= 100) return;
+          p.progress = Math.min(100, p.progress + 1);
+          updateProgressUI(p.progress);
+          renderMap();
+          renderList();
+        }, 900);
+        log('Включён живой режим: самолёт летит по маршруту');
+      } else {
+        if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+        log('Живой режим выключен: самолёт стоит');
+      }
+    });
+  }
+}
+
+/* ===== ЧАСЫ ===== */
+function tickClock() {
+  const c = $('clock');
+  if (c) c.textContent = new Date().toLocaleTimeString('ru-RU', { hour12: false });
+}
+tickClock();
+setInterval(tickClock, 1000);
+
+/* ===== СТАРТ ===== */
+render();
+bindProgressControls();
+log('Система запущена. Карта мира с реальными координатами городов.');
+</script>
+</body>
+</html> 
